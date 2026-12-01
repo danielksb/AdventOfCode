@@ -1,4 +1,4 @@
-let input = In_channel.with_open_text "test_input.txt" In_channel.input_lines
+let input = In_channel.with_open_text "input.txt" In_channel.input_lines
 
 module StringMap = Map.Make(String)
 
@@ -8,24 +8,17 @@ let count map key =
   | None -> StringMap.add key 1 map
 
 let counts = List.fold_left count StringMap.empty input
-
-let highest_keys = counts
   |> StringMap.to_list
   |> List.sort (fun (_, left) (_, right) -> Int.compare right left)
-  |> List.take 3
-  |> List.map fst
+  |> List.map (fun x -> fst x |> int_of_string)
 
-let lowest_keys = counts
-  |> StringMap.to_list
-  |> List.sort (fun (_, left) (_, right) -> Int.compare left right)
-  |> List.take 3
-  |> List.map fst
 
-let result values = List.fold_left
-  (fun res key -> res * int_of_string key) 1 values
+let product values = List.fold_left Int.mul 1 values
 
-let part1 = result highest_keys
-let part2 = result lowest_keys
+let take_last n l = List.drop ((List.length l) - n) l
+
+let part1 = counts |> List.take 3 |> product 
+let part2 = counts |> take_last 3 |> product
 
 let main =
   Printf.printf "part 01: %d\npart 02: %d\n" part1 part2

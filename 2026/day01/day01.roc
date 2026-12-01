@@ -1,37 +1,22 @@
-import "test_input.txt" as input : Str
+import "input.txt" as input : Str
 
-count_occurences = |map, key| {
-    match map.get(key) {
-        Ok(count) => map.insert(key, count + 1)
-        Err(KeyNotFound) => map.insert(key, 1)
-    }
+count_occurrences = |map, key| {
+	count = map.get(key).ok_or(0)
+	map.insert(key, count + 1)
 }
 
 counts = input
-  .split_on("\r\n")
-  .drop_last(1)
-  .fold(Dict.empty(), count_occurences)
-
-highest_keys = counts
-    .to_list()
-    .sort_with(|left, right| if left.1 < right.1 { After } else { Before })
-    .take_first(3)
-    .map(|entry| entry.0)
-
-lowest_keys = counts
-    .to_list()
-    .sort_with(|left, right| if left.1 < right.1 { Before } else { After })
-    .take_first(3)
-    .map(|entry| entry.0)
-
-result = |values| {
-    values.fold(1, |res, key| U32.from_str(key).ok_or(0) * res)
-}
+	.split_on("\n")
+	.drop_last(1)
+	.fold(Dict.empty(), count_occurrences)
+	.to_list()
+	.sort_with(|left, right| U32.order_relative_to(left.1, right.1))
+	.map(|entry| U32.from_str(entry.0).ok_or(0))
 
 main! = |_| {
-    part1 = result(highest_keys)
-    part2 = result(lowest_keys)
-    echo!("part 01: ".concat(Str.inspect(part1)).concat("\n"))
-    echo!("part 02: ".concat(Str.inspect(part2)).concat("\n"))
-    Ok(0)
+	part1 = counts.take_last(3).fold(1, U32.times)
+	part2 = counts.take_first(3).fold(1, U32.times)
+	echo!("part 01: ".concat(Str.inspect(part1)).concat("\n"))
+	echo!("part 02: ".concat(Str.inspect(part2)).concat("\n"))
+	Ok(0)
 }

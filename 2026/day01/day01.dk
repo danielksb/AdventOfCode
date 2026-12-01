@@ -1,4 +1,4 @@
-let input = slurp("examples/input.txt")
+let input = slurp("input.txt")
     .splitLines()
     .map(|line| line.trim());
 
