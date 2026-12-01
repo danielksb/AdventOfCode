@@ -1,0 +1,39 @@
+let input = slurp("examples/input.txt")
+    .splitLines()
+    .map(|line| line.trim());
+
+fn (self: Map<Number>) count(key: String) -> Map<Number> {
+    match self.get(key) {
+      Some(count) => self.insert(key, count + 1),
+      None => self.insert(key, 1)
+
+    }
+};
+
+let counts = input.reduce(emptyMap(), |map, num| map.count(num) );
+let highestKeys = counts
+  .entries()
+  .sortBy(|left, right| if left._1 < right._1 { After } else { Before } )
+  .take(3)
+  .map(|entry| entry._0);
+
+
+let lowestKeys = counts
+  .entries()
+  .sortBy(|left, right| if left._1 < right._1 { Before } else { After } )
+  .take(3)
+  .map(|entry| entry._0);
+
+fn result(values: Array<String>) -> Number {
+  values
+    .reduce(1, |res, key| {
+      res * parseNumber(key).getOrPanic()
+    })
+};
+
+let part1 = result(highestKeys);
+let part2 = result(lowestKeys);
+
+printf("part 01: %d\npart 02: %d\n", part1, part2)
+
+
