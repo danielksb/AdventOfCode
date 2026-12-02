@@ -1,0 +1,46 @@
+fn convert_num(char: String) -> Try<Number> {
+  if char == "r" {
+    Ok(0)
+  } else if char == "o" {
+    Ok(1)
+  } else if char == "y" {
+    Ok(2)
+  } else if char == "g" {
+    Ok(3)
+  } else if char == "b" {
+    Ok(4)
+  } else if char == "v" {
+    Ok(5)
+  } else {
+    Error({msg=sprintf("unknown colour: '%s'", char)})
+  }
+};
+
+fn dist(x: Number, y: Number) -> Number {
+  let d = y - x;
+  if d > 0 { d } else { d + 6 }
+};
+
+
+let input = slurp("examples/input.txt")
+  .trim()
+  .mapTry(convert_num)
+  .getOrPanic();
+
+fn part01(input: Array<Number>) -> Number {
+  input
+    .reduce({pos=0, res=0}, |state, next| {
+      let d = dist(state.pos, next);
+      {pos=next, res=state.res + d}
+    }).res
+};
+
+fn part02(input: Array<Number>) -> Number {
+  part01(input
+    .map(|x| if x == 0 { 6 } else { x })
+    .sortBy(|x, y| if x - y > 0 { Before } else { After } ))
+};
+
+printf("Part 01: %d\n", part01(input));
+printf("Part 02: %d\n", part02(input))
+
