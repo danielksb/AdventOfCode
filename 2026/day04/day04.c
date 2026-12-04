@@ -3,7 +3,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define MAX_LEN 32
+#define MAX_COL 32
+#define MAX_LEN 28115
 
 char match_char(char x, char y) {
   if (x == y) return x;
@@ -13,9 +14,8 @@ char match_char(char x, char y) {
 }
 
 int match_str(char *pattern, size_t psize, const char* barcode, size_t bsize) {
-  for (size_t i = 0; i < bsize; i++) {
-    size_t bi = i % bsize;
-    size_t pi = i % psize;
+  for (size_t bi = 0; bi < bsize; bi++) {
+    size_t pi = bi % psize;
     char bc = barcode[bi];
     char pc = pattern[pi];
     char res = match_char(pc, bc);
@@ -29,10 +29,9 @@ int match_str(char *pattern, size_t psize, const char* barcode, size_t bsize) {
 }
 
 int instruction_count(const char* pattern, size_t psize, const char* barcode, size_t bsize) {
-  char new_pattern[MAX_LEN] = {};
+  char new_pattern[psize + 1] = {};
   memcpy(new_pattern, pattern, psize);
   int res = match_str(new_pattern, psize, barcode, bsize);
-  // printf("DEBUG: %s -> %s\n", barcode, new_pattern);
   return res * psize;
 }
 
@@ -54,8 +53,8 @@ void test() {
   printf("%d\n", min_instruction_count("???"));
 }
 
-void solve() {
-  char line[MAX_LEN] = {};
+void solve01() {
+  char line[MAX_COL] = {};
   int sum = 0;
   while (scanf("%s", line) == 1) {
     sum += min_instruction_count(line);
@@ -63,8 +62,24 @@ void solve() {
   printf("Part 01: %d\n", sum);
 }
 
+void solve02() {
+  char barcode[MAX_LEN] = {};
+
+  char line[MAX_COL] = {};
+  size_t end = 0;
+  while (scanf("%s", line) == 1) {
+    size_t len = strlen(line);
+    memcpy(&barcode[end], line, len);
+    end += len;
+  }
+
+  int res = min_instruction_count(barcode);
+  printf("Part 02: %d\n", res);
+}
+
 int main() {
-  // test();
-  solve();
+  //solve01();
+  solve02();
   return 0;
 }
+
