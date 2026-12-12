@@ -49,22 +49,13 @@ let rec solve_part1 manual =
   if Manual.cardinal candidates = 1 then Manual.choose candidates |> fst
   else solve_part1 candidates
 
-let rec find_distances manual target visited_points point steps =
-  let next_points =
-    Manual.find point manual
-    |> List.filter (fun v -> IntSet.mem v visited_points = false)
-  in
-  if target = point then [ steps ]
-  else
-    let new_visited_points = IntSet.add point visited_points in
-    (* Printf.printf "> (%d, %d) = %s\n" point steps (next_points |> List.map string_of_int |> String.concat ","); *)
-    let new_steps = steps + 1 in
-    next_points
-    |> List.concat_map (fun new_point ->
-        find_distances manual target new_visited_points new_point new_steps)
-
-let range n = List.init (n + 1) Fun.id
-let possible_solutions n = range n |> List.rev |> List.mapi (fun v i -> (v, i))
+let range n = Iarray.init (n + 1) (fun i -> n - i)
+let possible_solutions n =
+  let a = range n |> Iarray.mapi (fun v i -> (v, i)) in
+  let b = range n |> Iarray.mapi (fun v i -> (-v, i)) in
+  let c = range n |> Iarray.mapi (fun v i -> (-v, -i)) in
+  let d = range n |> Iarray.mapi (fun v i -> (v, -i)) in
+  Iarray.concat [a; b; c; d;]
 
 module PointSet = Set.Make (struct
   type t = int * int
@@ -74,31 +65,72 @@ end)
 
 let point_to_string (x, y) = Printf.sprintf "(%d,%d)" x y
 
+let pointset_to_string pointset =
+  pointset |> PointSet.to_list |> List.map point_to_string |> String.concat ","
+
+let find_distances manual start target =
+  let rec loop queue visited =
+    match queue with
+    | [] -> None
+    | (point, steps) :: rest ->
+        if point = target then Some steps
+        else
+          let next_points = Manual.find point manual in
+          let new_steps = steps + 1 in
+          let new_queue, new_visited =
+            List.fold_left
+              (fun (q, v) new_point ->
+                if IntSet.mem new_point v then (q, v)
+                else (q @ [ (new_point, new_steps) ], IntSet.add new_point v))
+              (rest, visited) next_points
+          in
+          loop new_queue new_visited
+  in
+  loop [ (start, 0) ] (IntSet.singleton start)
+
+let rec reduce_pointsets = function
+    | [] -> PointSet.empty
+    | [x] -> x
+    | x::xs -> List.fold_left PointSet.inter x xs
+
+(* finds the distance between target and known positions and returns all possible positions*)
+let find_possible_positions manual known_positions target =
+  let candidates = known_positions
+  |> List.map (fun (point, (x, y)) ->
+      let min_dist = find_distances manual point target |> Option.get in
+      let possible_solutions = possible_solutions min_dist in
+      let possible_points =
+        possible_solutions |> Iarray.map (fun (tx, ty) -> (tx + x, ty + y))
+      in
+      PointSet.of_seq @@ Iarray.to_seq possible_points)
+  in
+  reduce_pointsets candidates
+
+let find_more_known_points manual known_points amount =
+  let keys manual = manual |> Manual.to_seq |> Seq.map fst |> IntSet.of_seq in
+  let all_nodes = keys manual |> IntSet.remove 1 |> IntSet.remove 2 |> IntSet.remove 3 in
+
+  let more_points = IntSet.to_seq all_nodes |> Seq.filter_map (fun point ->
+    let possible_positions = find_possible_positions manual known_points point in
+    if PointSet.cardinal possible_positions = 1 then Some (point, PointSet.choose possible_positions) else None
+  )
+  in
+  more_points |> Seq.take amount |> List.of_seq
+
 let solve_part2 manual =
-  (* let points = [ (1, (11, 20)); (2, (10, 22)); (3, (12, 20)) ] in *)
-  (* let target = 7 in *)
+  (* let points = [ (1, (11, 20)); (2, (10, 22)); (3, (12, 20)) ] in
+  let target = 7 in *)
   let points = [ (1, (47, 30)); (2, (29, 59)); (3, (56, 35)) ] in
   let target = 2026 in
-  let candidates =
-    points
-    |> List.map (fun (point, (x, y)) ->
-        let all_dists = find_distances manual point IntSet.empty target 0 in
-        let min_dist = all_dists |> List.sort compare |> List.hd in
-        let possible_solutions = possible_solutions min_dist in
-        let possible_points =
-          possible_solutions |> List.map (fun (tx, ty) -> (tx + x, ty + y))
-        in
-        possible_points |> List.map point_to_string |> String.concat "," |> Printf.printf "possible solutions: %s\n";
-        Out_channel.flush_all ();
-        PointSet.of_list possible_points)
-  in
-  let candAB = PointSet.inter (List.nth candidates 0) (List.nth candidates 1) in
-  let candBC = PointSet.inter (List.nth candidates 1) (List.nth candidates 2) in
-  let cand = PointSet.inter candAB candBC in
-  cand |> PointSet.to_list |> List.map point_to_string |> String.concat ","
+  (* let possible_solutions = find_possible_positions manual points target in
+  Printf.printf "possible positions for original points: %s\n" (pointset_to_string possible_solutions); *)
+  let more_points = find_more_known_points manual points 5 in
+  let new_points = List.append points more_points in
+  let possible_solutions = find_possible_positions manual new_points target in
+  pointset_to_string possible_solutions
+
 
 let main =
   let manual = create_manual input in
-  (* print_manual manual; *)
-  (* solve_part1 manual |> Printf.printf "Part 01: %d\n"; *)
-  solve_part2 manual |> Printf.printf "Part 02: %s\n";
+  solve_part1 manual |> Printf.printf "Part 01: %d\n";
+  solve_part2 manual |> Printf.printf "Part 02: %s\n"
